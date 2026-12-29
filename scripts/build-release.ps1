@@ -473,7 +473,7 @@ if (-not $SkipManifestCheck) {
     foreach ($variable in Get-ChildItem Env: | Where-Object Name -Like 'LARP_*') {
         $cleanEnv[$variable.Name] = $null
     }
-    Invoke-Build $repo $cleanEnv {        & $exe shader-manifest
+    Invoke-Build $repo $cleanEnv {        & $exe shader-manifest --check --out crates/larp-gpu/src/pipeline/manifest.rs
         if ($LASTEXITCODE -ne 0) { throw "vodka.exe shader-manifest failed" }
         Invoke-Build $repo $cleanEnv
         $PSNativeCommandUseErrorActionPreference = $false
