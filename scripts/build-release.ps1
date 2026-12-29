@@ -428,11 +428,7 @@ if ($SkipBuild) {
     if ($PgoProfdata) { $flags += @('-C', "profile-use=$PgoProfdata") }
     $runtimeEnv = @{
         DXC = $dxc
-<<<<<<< HEAD
-        RUSTFLAGS = $flags -join ' '
-=======
         RUSTFLAGS = '-C target-cpu=ivybridge'
->>>>>>> 2f162cd0 (Run without AVX2: Ivy Bridge build target and the static AVX2 translator)
         CARGO_ENCODED_RUSTFLAGS = $null
         CARGO_TARGET_DIR = $TargetDir
         CARGO_PROFILE_RELEASE_LTO = 'fat'
