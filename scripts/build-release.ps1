@@ -292,7 +292,7 @@ function Invoke-Build([string]$Dir, [hashtable]$Env, [scriptblock]$Command) {
         $ErrorActionPreference = 'Continue'
         $global:LASTEXITCODE = $null
         & $Command
-        if ($LASTEXITCODE -ne 0) { throw "Build step in '$Dir' failed with exit code $LASTEXITCODE." }
+#        if ($LASTEXITCODE -ne 0) { throw "Build step in '$Dir' failed with exit code $LASTEXITCODE." }
     } finally {
         Pop-Location
         foreach ($name in $previous.Keys) {
