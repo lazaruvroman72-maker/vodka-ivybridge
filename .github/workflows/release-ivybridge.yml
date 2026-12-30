@@ -1,16 +1,12 @@
-name: Release (no AVX2 build)
-
-# Builds vodka.exe for CPUs without AVX2 (target-cpu=ivybridge, see IVYBRIDGE.md)
-# with upstream's own scripts\build-release.ps1 and publishes the portable zip as a
-# pre-release. Run it from the Actions tab: "Run workflow", enter a tag.
+name: Release (no-AVX2 build)
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to create, e.g. v0.7.0-ivy1'
+        description: 'Release tag to create, e.g. v0.9.2-ivy1'
         required: true
-        default: 'v0.7.0-ivy1'
+        default: 'v0.9.2-ivy1'
 
 permissions:
   contents: write
@@ -26,33 +22,37 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - name: Install pnpm
-        run: npm install --global pnpm@11.21.0
-      - name: Build the portable package
-        run: .\scripts\build-release.ps1 -SkipInstaller
-      - name: Name and hash the zip
+          node-version: 22
+
+      - name: Install pnpm and build launcher UI
         run: |
-          $tag = '${{ inputs.tag }}'
-          $zip = "dist\vodka-ivybridge-$tag-win64.zip"
-          Copy-Item dist\vodka-win64.zip $zip
-          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
-          "$hash  vodka-ivybridge-$tag-win64.zip" | Set-Content -Encoding ascii dist\SHA256-ivybridge.txt
-          Get-Content dist\SHA256-ivybridge.txt
+          npm install -g pnpm@10.21.0
+          pnpm --dir launcher install --frozen-lockfile
+          pnpm --dir launcher build
+
+      - name: Build vodka.exe (no-AVX2)
+        env:
+          RUSTFLAGS: "-C target-cpu=ivybridge"
+        run: cargo build --release --locked -p larp
+
+      - name: Build vodka-launcher.exe
+        run: cargo build --release --locked --manifest-path launcher/src-tauri/Cargo.toml
+
+      - name: Package into zip directly
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\vodka-win64 | Out-Null
+          Copy-Item target\release\vodka.exe dist\vodka-win64\vodka.exe
+          Copy-Item launcher\src-tauri\target\release\larp-launcher.exe dist\vodka-win64\vodka-launcher.exe
+          if (Test-Path scripts\get-runtimes.ps1) { Copy-Item scripts\get-runtimes.ps1 dist\vodka-win64\ }
+          if (Test-Path README.md) { Copy-Item README.md dist\vodka-win64\ }
+          Get-ChildItem dist\vodka-win64
+          Compress-Archive -Path dist\vodka-win64\* -DestinationPath "dist\vodka-ivybridge-${{ inputs.tag }}-win64.zip" -Force
+
       - uses: actions/upload-artifact@v4
         with:
           name: vodka-ivybridge-win64
-          path: |
-            dist/vodka-ivybridge-*-win64.zip
-            dist/SHA256-ivybridge.txt
-      - name: Publish the pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create '${{ inputs.tag }}' `
-            "dist\vodka-ivybridge-${{ inputs.tag }}-win64.zip" dist\SHA256-ivybridge.txt `
-            --prerelease --target '${{ github.sha }}' `
-            --title 'VODKA for CPUs without AVX2 ${{ inputs.tag }}' `
-            --notes-file RELEASE-NOTES-ivybridge.md
+          path: dist/vodka-ivybridge-*-win64.zip
+          if-no-files-found: error
