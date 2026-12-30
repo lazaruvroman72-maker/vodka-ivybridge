@@ -46,6 +46,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist\vodka-win64 | Out-Null
           Copy-Item target\release\vodka.exe dist\vodka-win64\vodka.exe
           Copy-Item launcher\src-tauri\target\release\larp-launcher.exe dist\vodka-win64\vodka-launcher.exe
+          if (Test-Path target\shader-replace) { Copy-Item -Recurse target\shader-replace dist\vodka-win64\shader-replace }
           if (Test-Path scripts\get-runtimes.ps1) { Copy-Item scripts\get-runtimes.ps1 dist\vodka-win64\ }
           if (Test-Path README.md) { Copy-Item README.md dist\vodka-win64\ }
           Get-ChildItem dist\vodka-win64
